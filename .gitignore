@@ -1,0 +1,10 @@
+build/
+install/
+log/
+.vscode/
+.idea/
+.gazebo/
+.ros/
+*.pyc
+*.swp
+*~

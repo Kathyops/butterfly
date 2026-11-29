@@ -3,9 +3,8 @@ project(butterfly_w)
 
 find_package(ament_cmake REQUIRED)
 
-# 安装 URDF/meshes/launch/worlds 等文件
-install(
-  DIRECTORY urdf meshes launch worlds
+# 重点：确保这行代码存在，把 launch 目录安装到 share/butterfly_w 下
+install(DIRECTORY urdf meshes launch config
   DESTINATION share/${PROJECT_NAME}
 )
 

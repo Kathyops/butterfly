@@ -1,0 +1,308 @@
+<?xml version="1.0"?>
+<robot name="butterfly_w" xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+  <!-- ================= 全局参数 ================= -->
+  <xacro:property name="mesh_dir" value="file:///home/ubuntu/butterfly/install/butterfly_w/share/butterfly_w/meshes"/>
+  <xacro:property name="joint_damping" value="10"/>
+  <xacro:property name="joint_friction" value="0.0"/>
+  <xacro:property name="joint_lower" value="-3.14159"/>
+  <xacro:property name="joint_upper" value="3.14159"/>
+  <xacro:property name="joint_effort" value="0.1"/>
+  <xacro:property name="joint_velocity" value="0.5"/>
+  <xacro:property name="mass_scale" value="1000"/>
+  <xacro:property name="inertia_scale" value="1000000"/>
+  <!-- ================= 宏：惯量块 ================= -->
+      <xacro:macro name="inertial_block" params="xyz mass ixx ixy ixz iyy iyz izz">
+    <inertial>
+      <origin xyz="${xyz}" rpy="0 0 0"/>
+      <mass value="${mass * mass_scale}"/>
+      <inertia ixx="${ixx * inertia_scale}" ixy="${ixy * inertia_scale}" ixz="${ixz * inertia_scale}"
+               iyy="${iyy * inertia_scale}" iyz="${iyz * inertia_scale}" izz="${izz * inertia_scale}"/>
+    </inertial>
+  </xacro:macro>
+
+  <!-- ================= 宏：visual + collision ================= -->
+  <xacro:macro name="visual_collision" params="mesh color">
+    <visual>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="${mesh}"/>
+      </geometry>
+      <material name="">
+        <color rgba="${color}"/>
+      </material>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <geometry>
+        <mesh filename="${mesh}"/>
+      </geometry>
+    </collision>
+  </xacro:macro>
+
+  <!-- ================= 宏：revolute joint ================= -->
+  <xacro:macro name="rev_joint" params="name parent child xyz rpy axis">
+    <joint name="${name}" type="revolute">
+      <dynamics damping="${joint_damping}" friction="${joint_friction}"/>
+      <origin xyz="${xyz}" rpy="${rpy}"/>
+      <parent link="${parent}"/>
+      <child link="${child}"/>
+      <axis xyz="${axis}"/>
+      <limit lower="${joint_lower}" upper="${joint_upper}"
+             effort="${joint_effort}" velocity="${joint_velocity}"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- ================= 宏：一片翅膀（3 link + 3 joint） ================= -->
+  <xacro:macro name="wing" params="
+      wing_id parent_link
+      j1_xyz j1_rpy j1_axis
+      j2_xyz j2_rpy j2_axis
+      j3_xyz j3_rpy j3_axis
+      l1_xyz l1_mass l1_ixx l1_ixy l1_ixz l1_iyy l1_iyz l1_izz
+      l2_xyz l2_mass l2_ixx l2_ixy l2_ixz l2_iyy l2_iyz l2_izz
+      l3_xyz l3_mass l3_ixx l3_ixy l3_ixz l3_iyy l3_iyz l3_izz">
+
+    <link name="link${wing_id*3-2}">
+      <xacro:inertial_block xyz="${l1_xyz}" mass="${l1_mass}"
+        ixx="${l1_ixx}" ixy="${l1_ixy}" ixz="${l1_ixz}"
+        iyy="${l1_iyy}" iyz="${l1_iyz}" izz="${l1_izz}"/>
+      <xacro:visual_collision mesh="${mesh_dir}/link${wing_id*3-2}.STL" color="1 1 1 1"/>
+    </link>
+
+    <xacro:rev_joint
+      name="joint${wing_id*3-2}"
+      parent="${parent_link}"
+      child="link${wing_id*3-2}"
+      xyz="${j1_xyz}" rpy="${j1_rpy}" axis="${j1_axis}"/>
+
+    <link name="link${wing_id*3-1}">
+      <xacro:inertial_block xyz="${l2_xyz}" mass="${l2_mass}"
+        ixx="${l2_ixx}" ixy="${l2_ixy}" ixz="${l2_ixz}"
+        iyy="${l2_iyy}" iyz="${l2_iyz}" izz="${l2_izz}"/>
+      <xacro:visual_collision
+        mesh="${mesh_dir}/link${wing_id*3-1}.STL"
+        color="0.792156862745098 0.819607843137255 0.933333333333333 1"/>
+    </link>
+
+    <xacro:rev_joint
+      name="joint${wing_id*3-1}"
+      parent="link${wing_id*3-2}"
+      child="link${wing_id*3-1}"
+      xyz="${j2_xyz}" rpy="${j2_rpy}" axis="${j2_axis}"/>
+
+    <link name="link${wing_id*3}">
+      <xacro:inertial_block xyz="${l3_xyz}" mass="${l3_mass}"
+        ixx="${l3_ixx}" ixy="${l3_ixy}" ixz="${l3_ixz}"
+        iyy="${l3_iyy}" iyz="${l3_iyz}" izz="${l3_izz}"/>
+      <xacro:visual_collision mesh="${mesh_dir}/link${wing_id*3}.STL" color="1 1 1 1"/>
+    </link>
+
+    <xacro:rev_joint
+      name="joint${wing_id*3}"
+      parent="link${wing_id*3-1}"
+      child="link${wing_id*3}"
+      xyz="${j3_xyz}" rpy="${j3_rpy}" axis="${j3_axis}"/>
+  </xacro:macro>
+
+  <!-- ================= world / base ================= -->
+  <link name="world"/>
+
+  <joint name="world_to_base" type="fixed">
+    <origin xyz="0 0 0.1" rpy="0 0 0"/>
+    <parent link="world"/>
+    <child link="base_link"/>
+  </joint>
+
+  <link name="base_link">
+    <xacro:inertial_block
+      xyz="-0.000577849009108446 -0.00726484291165016 -0.0240820177636342"
+      mass="0.000797927523527739"
+      ixx="8.41657323072082E-09" ixy="-8.53178131711153E-23" ixz="1.4297555484586E-15"
+      iyy="2.66353101069855E-08" iyz="-7.71275951809402E-27" izz="2.69051281989582E-08"/>
+    <xacro:visual_collision
+      mesh="${mesh_dir}/base_link.STL"
+      color="0.294117647058824 0.647058823529412 1 1"/>
+  </link>
+
+  <!-- ================= 四片翅膀实例化 ================= -->
+
+  <!-- Wing 1: link1/2/3, joint1/2/3 -->
+  <xacro:wing wing_id="1" parent_link="base_link"
+    j1_xyz="-0.0054222 -0.0072721 0.020218"  j1_rpy="3.1416 -1.5708 0"  j1_axis="1 0 0"
+    j2_xyz="-0.025 0 0"                      j2_rpy="3.1416 1.5708 0"   j2_axis="0 0 -1"
+    j3_xyz="-0.0072206 0.001768 0.00062013"  j3_rpy="-1.5708 0.0018374 0" j3_axis="-0.0018374 -1 0"
+    l1_xyz="-0.0126142062839478 -1.77746354765914E-06 0"
+    l1_mass="0.000730838113325973"
+    l1_ixx="3.24072481202177E-09" l1_ixy="-1.93372132703942E-11" l1_ixz="-3.02749491117269E-24"
+    l1_iyy="4.53168279027635E-08" l1_iyz="-1.36317885513692E-25" l1_izz="4.52715065541745E-08"
+    l2_xyz="-0.00145346921379203 0.000691264827398287 0.00200452152607713"
+    l2_mass="0.000120835987819061"
+    l2_ixx="4.6611872736958E-10" l2_ixy="2.20081020378257E-10" l2_ixz="-1.33345352393456E-11"
+    l2_iyy="8.65552663931661E-10" l2_iyz="2.42564014232852E-12" l2_izz="1.00166961787916E-09"
+    l3_xyz="-0.0934368487915472 0.00851965100186095 -1.00095012053186E-05"
+    l3_mass="0.00077263889406238"
+    l3_ixx="9.68384557227847E-07" l3_ixy="2.21350323772482E-08" l3_ixz="1.79883114922913E-11"
+    l3_iyy="1.77964545786664E-06" l3_iyz="-4.60102923970332E-11" l3_izz="2.74800896007731E-06"
+  />
+
+  <!-- Wing 2: link4/5/6, joint4/5/6 -->
+  <xacro:wing wing_id="2" parent_link="base_link"
+    j1_xyz="0.0054222 -0.0072721 0.020218"  j1_rpy="0 -1.5708 0"       j1_axis="1 0 0"
+    j2_xyz="-0.029 0 0"                      j2_rpy="0 1.5708 0"        j2_axis="0 0 1"
+    j3_xyz="-0.0072206 0.00175 0.0033799"    j3_rpy="1.5708 -0.0018374 0" j3_axis="0.0018374 1 0"
+    l1_xyz="-0.0126142062839478 -1.77746354765827E-06 1.73472347597681E-18"
+    l1_mass="0.000730838113325973"
+    l1_ixx="3.24072481202177E-09" l1_ixy="-1.93372132703945E-11" l1_ixz="3.47695343246265E-24"
+    l1_iyy="4.53168279027635E-08" l1_iyz="3.22876834103019E-25" l1_izz="4.52715065541746E-08"
+    l2_xyz="-0.00145346921379203 0.000691264827398287 0.00200452152607713"
+    l2_mass="0.000120835987819061"
+    l2_ixx="4.6611872736958E-10" l2_ixy="2.20081020378256E-10" l2_ixz="-1.33345352393453E-11"
+    l2_iyy="8.6555266393166E-10" l2_iyz="2.42564014232844E-12" l2_izz="1.00166961787916E-09"
+    l3_xyz="-0.0934368487915456 0.00851965100185996 -1.00095012053308E-05"
+    l3_mass="0.000772638894062491"
+    l3_ixx="9.68384557227805E-07" l3_ixy="2.21350323771889E-08" l3_ixz="1.79883114932016E-11"
+    l3_iyy="1.77964545786695E-06" l3_iyz="-4.60102923962596E-11" l3_izz="2.74800896007758E-06"
+  />
+
+  <!-- Wing 3: link7/8/9, joint7/8/9 -->
+  <xacro:wing wing_id="3" parent_link="base_link"
+    j1_xyz="-0.0065778 -0.0072721 -0.068382" j1_rpy="3.1416 1.5708 0"  j1_axis="1 0 0"
+    j2_xyz="-0.029 0 0"                      j2_rpy="0 1.5708 0"       j2_axis="0 0 1"
+    j3_xyz="-0.0068426 0.00175 0.003136"     j3_rpy="-1.5708 0.00037709 0" j3_axis="-0.00037709 -1 0"
+    l1_xyz="-0.0126142062839478 -1.77746354765914E-06 -8.67361737988404E-19"
+    l1_mass="0.000730838113325974"
+    l1_ixx="3.24072481202177E-09" l1_ixy="-1.93372132703941E-11" l1_ixz="-3.49207705858566E-24"
+    l1_iyy="4.53168279027627E-08" l1_iyz="7.13177425843593E-26" l1_izz="4.52715065541738E-08"
+    l2_xyz="-0.00250037857386003 0.000950081225119289 0.00212775737876357"
+    l2_mass="0.000183274000585805"
+    l2_ixx="8.20765719071511E-10" l2_ixy="5.06667061643343E-10" l2_ixz="6.56822962813827E-11"
+    l2_iyy="2.18185972566686E-09" l2_iyz="-2.38905882470875E-11" l2_izz="2.42252799332898E-09"
+    l3_xyz="-0.0573668604672617 -0.0786002877638919 -9.86417258531588E-06"
+    l3_mass="0.000709311890813941"
+    l3_ixx="1.37351825269234E-06" l3_ixy="-1.5966673725648E-07" l3_ixz="-1.13509462011939E-11"
+    l3_iyy="1.14166438729533E-06" l3_iyz="-1.45112385530665E-11" l3_izz="2.51516283749011E-06"
+  />
+
+  <!-- Wing 4: link10/11/12, joint10/11/12 -->
+  <xacro:wing wing_id="4" parent_link="base_link"
+    j1_xyz="0.0065778 -0.0072721 -0.068382"  j1_rpy="3.1416 1.5708 0"  j1_axis="1 0 0"
+    j2_xyz="-0.024 0 0"                      j2_rpy="3.1416 -1.5708 0" j2_axis="0 0 -1"
+    j3_xyz="-0.0068426 0.0017364 0.001864"   j3_rpy="-1.5708 0.00037709 0" j3_axis="-0.00037709 -1 0"
+    l1_xyz="-0.0126142062839478 -1.77746354765914E-06 -8.67361737988404E-19"
+    l1_mass="0.000730838113325974"
+    l1_ixx="3.24072481202177E-09" l1_ixy="-1.93372132703922E-11" l1_ixz="-3.49477638903732E-24"
+    l1_iyy="4.53168279027627E-08" l1_iyz="-2.18574948005722E-25" l1_izz="4.52715065541737E-08"
+    l2_xyz="-0.00250037857386003 0.000950081225119289 0.00212775737876357"
+    l2_mass="0.000183274000585805"
+    l2_ixx="8.20765719071511E-10" l2_ixy="5.06667061643343E-10" l2_ixz="6.56822962813826E-11"
+    l2_iyy="2.18185972566686E-09" l2_iyz="-2.38905882470874E-11" l2_izz="2.42252799332898E-09"
+    l3_xyz="-0.0573668604672616 -0.0786002877638858 -9.86417258633764E-06"
+    l3_mass="0.000709311890813974"
+    l3_ixx="1.37351825269239E-06" l3_ixy="-1.59666737256529E-07" l3_ixz="-1.13509462209955E-11"
+    l3_iyy="1.1416643872954E-06" l3_iyz="-1.45112385553186E-11" l3_izz="2.51516283749023E-06"
+  />
+
+  <!-- ================= Gazebo Classic 参数 ================= -->
+  <gazebo>
+    <mu1>0.8</mu1>
+    <mu2>0.8</mu2>
+    <kp>100000</kp>
+    <kd>0.1</kd>
+    <maxVel>1.0</maxVel>
+    <minDepth>0.001</minDepth>
+  </gazebo>
+
+  <!-- 关闭重力：Gazebo Classic 用 turnGravityOff -->
+  <xacro:macro name="gravity_off" params="link">
+    <gazebo reference="${link}">
+      <turnGravityOff>true</turnGravityOff>
+    </gazebo>
+  </xacro:macro>
+
+  <xacro:gravity_off link="base_link"/>
+  <xacro:gravity_off link="link1"/>
+  <xacro:gravity_off link="link2"/>
+  <xacro:gravity_off link="link3"/>
+  <xacro:gravity_off link="link4"/>
+  <xacro:gravity_off link="link5"/>
+  <xacro:gravity_off link="link6"/>
+  <xacro:gravity_off link="link7"/>
+  <xacro:gravity_off link="link8"/>
+  <xacro:gravity_off link="link9"/>
+  <xacro:gravity_off link="link10"/>
+  <xacro:gravity_off link="link11"/>
+  <xacro:gravity_off link="link12"/>
+
+<ros2_control name="ButterflySystem" type="system">
+  <hardware>
+    <plugin>gazebo_ros2_control/GazeboSystem</plugin>
+  </hardware>
+  <joint name="joint1">
+    <command_interface name="position"/>
+    <state_interface name="position"/>
+    <state_interface name="velocity"/>
+  </joint>
+  <joint name="joint2">
+    <command_interface name="position"/>
+    <state_interface name="position"/>
+    <state_interface name="velocity"/>
+  </joint>
+  <joint name="joint3">
+    <command_interface name="position"/>
+    <state_interface name="position"/>
+    <state_interface name="velocity"/>
+  </joint>
+  <joint name="joint4">
+    <command_interface name="position"/>
+    <state_interface name="position"/>
+    <state_interface name="velocity"/>
+  </joint>
+  <joint name="joint5">
+    <command_interface name="position"/>
+    <state_interface name="position"/>
+    <state_interface name="velocity"/>
+  </joint>
+  <joint name="joint6">
+    <command_interface name="position"/>
+    <state_interface name="position"/>
+    <state_interface name="velocity"/>
+  </joint>
+  <joint name="joint7">
+    <command_interface name="position"/>
+    <state_interface name="position"/>
+    <state_interface name="velocity"/>
+  </joint>
+  <joint name="joint8">
+    <command_interface name="position"/>
+    <state_interface name="position"/>
+    <state_interface name="velocity"/>
+  </joint>
+  <joint name="joint9">
+    <command_interface name="position"/>
+    <state_interface name="position"/>
+    <state_interface name="velocity"/>
+  </joint>
+  <joint name="joint10">
+    <command_interface name="position"/>
+    <state_interface name="position"/>
+    <state_interface name="velocity"/>
+  </joint>
+  <joint name="joint11">
+    <command_interface name="position"/>
+    <state_interface name="position"/>
+    <state_interface name="velocity"/>
+  </joint>
+  <joint name="joint12">
+    <command_interface name="position"/>
+    <state_interface name="position"/>
+    <state_interface name="velocity"/>
+  </joint>
+</ros2_control>
+
+<gazebo>
+  <plugin name="gazebo_ros2_control" filename="libgazebo_ros2_control.so">
+    <parameters>$(find butterfly_w)/config/controllers.yaml</parameters>
+  </plugin>
+</gazebo>
+</robot>
